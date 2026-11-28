@@ -1,0 +1,6 @@
+{
+  "name": "AETHERIS DEFI ($AETHX)",
+  "description": "AETHERIS DEFI ($AETHX) institutional DeFi staking, concentrated liquidity floor, deflationary buyback & burn, referral network, and leadership rewards dashboard on BNB Smart Chain.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

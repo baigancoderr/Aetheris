@@ -1,0 +1,137 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian: #050505;
+  --color-obsidian-soft: #0A0A0A;
+  --color-obsidian-card: #101010;
+  --color-gold-primary: #F5B51B;
+  --color-gold-secondary: #D99000;
+  --color-gold-highlight: #FFE08A;
+  --color-aether-success: #16C784;
+  --color-aether-danger: #FF4D4D;
+  --color-aether-blue: #1677FF;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #050505;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Metallic Gold Typography */
+.text-gold-gradient {
+  background: linear-gradient(180deg, #fff4cc 0%, #ffe08a 28%, #f5b51b 65%, #c98000 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Luxury Metallic Gold Primary Surface */
+.bg-gold-gradient {
+  background: linear-gradient(135deg, #ffe08a 0%, #f5b51b 45%, #d99000 100%);
+}
+
+.bg-gold-gradient-hover:hover {
+  background: linear-gradient(135deg, #fff0b8 0%, #ffc738 45%, #e59b00 100%);
+}
+
+/* Signature Dark Glass Card with Subtle Gold Edge */
+.aether-card {
+  background: linear-gradient(180deg, rgba(20, 18, 14, 0.92) 0%, rgba(12, 12, 12, 0.96) 100%);
+  border: 1px solid rgba(245, 181, 27, 0.32);
+  box-shadow:
+    0 10px 30px -12px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 224, 138, 0.14);
+}
+
+.aether-card-hover {
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.aether-card-hover:hover {
+  border-color: rgba(245, 181, 27, 0.6);
+  box-shadow:
+    0 12px 34px -10px rgba(0, 0, 0, 0.9),
+    0 0 24px -8px rgba(245, 181, 27, 0.22),
+    inset 0 1px 0 rgba(255, 224, 138, 0.22);
+}
+
+/* Cosmic Black + Gold + Subtle Blue Hero Backdrop */
+.aether-hero-bg {
+  background-color: #08080a;
+  background-image:
+    radial-gradient(ellipse 60% 85% at 80% 15%, rgba(22, 119, 255, 0.24) 0%, rgba(10, 32, 84, 0.12) 42%, transparent 72%),
+    radial-gradient(ellipse 52% 65% at 72% 85%, rgba(245, 181, 27, 0.22) 0%, rgba(217, 144, 0, 0.08) 45%, transparent 72%),
+    radial-gradient(ellipse 40% 55% at 15% 40%, rgba(245, 181, 27, 0.11) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(16, 16, 20, 0.9) 0%, rgba(5, 5, 5, 0.98) 100%);
+}
+
+/* Subtle Ambient Page Lighting */
+.aether-canvas-bg {
+  background-color: #050505;
+  background-image:
+    radial-gradient(circle at 82% 8%, rgba(22, 119, 255, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 20% 0%, rgba(245, 181, 27, 0.06) 0%, transparent 40%);
+}
+
+/* Subtle Starfield Dots */
+.aether-stars {
+  background-image:
+    radial-gradient(1px 1px at 14% 26%, rgba(255, 224, 138, 0.55), transparent),
+    radial-gradient(1px 1px at 38% 14%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 66% 22%, rgba(255, 224, 138, 0.6), transparent),
+    radial-gradient(1px 1px at 84% 38%, rgba(147, 197, 253, 0.5), transparent),
+    radial-gradient(1px 1px at 26% 74%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 78% 78%, rgba(245, 181, 27, 0.5), transparent),
+    radial-gradient(1px 1px at 54% 62%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(1px 1px at 92% 16%, rgba(255, 224, 138, 0.45), transparent);
+}
+
+/* Custom Gold Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070707;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(245, 181, 27, 0.32);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 181, 27, 0.55);
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

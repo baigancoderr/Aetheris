@@ -1,18 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Coins,
-  Calendar,
-  Flame,
-  Gem,
-  Crown,
   ArrowRight,
-  RefreshCw,
-  Gift,
+  Calendar,
   CheckCircle2,
+  Crown,
+  Flame,
+  Gift,
+  Gem,
   ShieldAlert,
-  TrendingDown,
-  Eye,
   Wallet,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -20,79 +16,96 @@ import PageHero from '../components/common/PageHero';
 import GlassCard from '../components/common/GlassCard';
 import GoldButton from '../components/common/GoldButton';
 import DataTable from '../components/common/DataTable';
-import StatusBadge from '../components/common/StatusBadge';
 import Modal from '../components/common/Modal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
+import StatusBadge from '../components/common/StatusBadge';
 import { useDashboard } from '../context/DashboardContext';
 import useWallet from '../hooks/useWallet';
-import {
-  DEPOSIT_SPLITTER,
-  HALVING_MILESTONES,
-  HOLDING_BONUSES,
-  STAKING_PLANS,
-} from '../data/stakingPlans';
+import { STAKING_PLANS } from '../data/stakingPlans';
 import { prepareStakingDeposit } from '../services/contractService';
 import { formatUSDT } from '../utils/formatCurrency';
 
 const PLAN_ICONS = [Calendar, Flame, Gem, Crown];
-const QUICK_AMOUNTS = [50, 100, 500, 1000];
 
 export default function Staking() {
   const [searchParams] = useSearchParams();
   const { isConnected, walletAddress, setWalletModalOpen } = useWallet();
   const {
-    stakes,
     availableUsdtBalance,
-    unclaimedStakingRewards,
-    platformStakingVolume,
     halvingInfo,
     addDemoStake,
-    toggleStakeAutoCompound,
+    stakes,
+    unclaimedStakingRewards,
     claimRewardBucket,
-    compoundStakingRewards,
+    toggleStakeAutoCompound,
   } = useDashboard();
 
-  const [selectedPlanId, setSelectedPlanId] = useState(
-    searchParams.get('plan') || STAKING_PLANS[1].id
-  );
+  const [selectedPlanId, setSelectedPlanId] = useState('');
   const [depositInput, setDepositInput] = useState('250');
   const [autoCompound, setAutoCompound] = useState(true);
+  const [depositModalOpen, setDepositModalOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [preparedPayload, setPreparedPayload] = useState(null);
-  const [detailStake, setDetailStake] = useState(null);
+  const [stakeTab, setStakeTab] = useState('active');
 
   useEffect(() => {
     const planParam = searchParams.get('plan');
-    if (planParam && STAKING_PLANS.some((p) => p.id === planParam)) {
+    if (planParam && STAKING_PLANS.some((plan) => plan.id === planParam)) {
       setSelectedPlanId(planParam);
+      setDepositModalOpen(true);
     }
   }, [searchParams]);
 
   const selectedPlan = useMemo(
-    () => STAKING_PLANS.find((p) => p.id === selectedPlanId) || STAKING_PLANS[1],
+    () => STAKING_PLANS.find((plan) => plan.id === selectedPlanId) || STAKING_PLANS[0],
     [selectedPlanId]
   );
-
+  const activeStakes = useMemo(
+    () =>
+      stakes.filter(
+        (stake) => new Date(`${stake.endDate}T23:59:59`).getTime() >= Date.now()
+      ),
+    [stakes]
+  );
+  const stakeHistory = useMemo(
+    () =>
+      [...stakes]
+        .map((stake) => ({
+          ...stake,
+          historyStatus:
+            new Date(`${stake.endDate}T23:59:59`).getTime() >= Date.now()
+              ? 'Active'
+              : 'Completed',
+        }))
+        .sort((a, b) => b.startDate.localeCompare(a.startDate)),
+    [stakes]
+  );
   const numericAmount = Number(depositInput) || 0;
   const effectiveDailyRate = +(selectedPlan.dailyRate * halvingInfo.multiplier).toFixed(4);
   const estimatedDailyUsdt = +((numericAmount * effectiveDailyRate) / 100).toFixed(3);
   const amountError =
-    depositInput !== '' && numericAmount < 10
-      ? 'Minimum staking deposit is $10 USDT.'
+    depositInput !== '' && numericAmount < selectedPlan.minDeposit
+      ? `Minimum staking deposit is ${formatUSDT(selectedPlan.minDeposit)} USDT.`
       : numericAmount > availableUsdtBalance
       ? `Exceeds available demo USDT balance (${formatUSDT(availableUsdtBalance)}).`
       : '';
+
+  const handleSelectPlan = (planId) => {
+    setSelectedPlanId(planId);
+    setDepositModalOpen(true);
+  };
 
   const handleOpenConfirm = async () => {
     if (!isConnected) {
       setWalletModalOpen(true);
       return;
     }
-    if (numericAmount < 10 || numericAmount > availableUsdtBalance) {
+    if (numericAmount < selectedPlan.minDeposit || numericAmount > availableUsdtBalance) {
       toast.error(amountError || 'Enter a valid staking amount.');
       return;
     }
+
     setSubmitting(true);
     try {
       const payload = await prepareStakingDeposit({
@@ -118,6 +131,8 @@ export default function Staking() {
     });
     if (ok) {
       setConfirmOpen(false);
+      setDepositModalOpen(false);
+      setPreparedPayload(null);
       setDepositInput('100');
     }
   };
@@ -126,12 +141,10 @@ export default function Staking() {
     {
       header: 'Plan',
       accessor: 'planName',
-      render: (row) => (
+      render: (stake) => (
         <div>
-          <p className="font-semibold text-white">{row.planName}</p>
-          <p className="text-[11px] text-[#A5A5A5] font-mono">
-            {row.id} · Locked {row.lockedDailyRate}%/d
-          </p>
+          <p className="font-semibold text-white">{stake.planName}</p>
+          <p className="mt-0.5 font-mono text-[11px] text-[#737373]">{stake.id}</p>
         </div>
       ),
     },
@@ -139,640 +152,434 @@ export default function Staking() {
       header: 'Deposit',
       accessor: 'amountUSDT',
       align: 'right',
-      render: (row) => <span className="font-semibold text-white">{formatUSDT(row.amountUSDT)}</span>,
+      render: (stake) => (
+        <span className="font-mono font-semibold text-white">{formatUSDT(stake.amountUSDT)}</span>
+      ),
     },
-    { header: 'Start Date', accessor: 'startDate' },
-    { header: 'End Date', accessor: 'endDate' },
+    {
+      header: 'Lock',
+      accessor: 'durationDays',
+      align: 'center',
+      render: (stake) => <span>{stake.durationDays} days</span>,
+    },
     {
       header: 'Daily Reward',
       accessor: 'dailyRewardUSDT',
       align: 'right',
-      render: (row) => (
-        <span className="text-[#FFE08A] font-medium">{formatUSDT(row.dailyRewardUSDT, 3)}</span>
-      ),
-    },
-    {
-      header: 'Accumulated',
-      accessor: 'accumulatedRewardUSDT',
-      align: 'right',
-      render: (row) => (
-        <span className="text-[#16C784] font-semibold">
-          {formatUSDT(row.accumulatedRewardUSDT)}
+      render: (stake) => (
+        <span className="font-mono font-semibold text-[#FFE08A]">
+          {formatUSDT(stake.dailyRewardUSDT, 3)}
         </span>
       ),
     },
+    { header: 'Started', accessor: 'startDate' },
+    { header: 'Unlocks', accessor: 'endDate' },
     {
       header: 'Auto-Compound',
       accessor: 'autoCompound',
       align: 'center',
-      render: (row) => (
+      render: (stake) => (
         <button
           type="button"
-          onClick={() => toggleStakeAutoCompound(row.id)}
-          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-            row.autoCompound
-              ? 'bg-[#F5B51B]/18 border-[#F5B51B]/55 text-[#FFE08A]'
-              : 'bg-white/5 border-white/15 text-[#A5A5A5]'
+          onClick={() => toggleStakeAutoCompound(stake.id)}
+          aria-pressed={stake.autoCompound}
+          className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            stake.autoCompound
+              ? 'border-[#F5B51B]/40 bg-[#F5B51B]/10 text-[#FFE08A]'
+              : 'border-white/15 bg-white/5 text-[#A5A5A5]'
           }`}
         >
-          {row.autoCompound ? 'Enabled' : 'Off'}
+          {stake.autoCompound ? 'On' : 'Off'}
         </button>
       ),
     },
     {
       header: 'Status',
       accessor: 'status',
-      render: (row) => <StatusBadge status={row.status} />,
+      render: (stake) => <StatusBadge status={stake.status} />,
+    },
+  ];
+
+  const historyColumns = [
+    {
+      header: 'Stake ID',
+      accessor: 'id',
+      render: (stake) => <span className="font-mono text-xs text-[#D4D4D8]">{stake.id}</span>,
+    },
+    { header: 'Plan', accessor: 'planName' },
+    {
+      header: 'Deposit',
+      accessor: 'amountUSDT',
+      align: 'right',
+      render: (stake) => (
+        <span className="font-mono font-semibold text-white">{formatUSDT(stake.amountUSDT)}</span>
+      ),
+    },
+    { header: 'Started', accessor: 'startDate' },
+    { header: 'End Date', accessor: 'endDate' },
+    {
+      header: 'Locked Rate',
+      accessor: 'lockedDailyRate',
+      align: 'right',
+      render: (stake) => (
+        <span className="font-mono text-[#FFE08A]">{stake.lockedDailyRate}% / day</span>
+      ),
     },
     {
-      header: 'Details',
-      accessor: 'id',
-      align: 'right',
-      render: (row) => (
-        <button
-          type="button"
-          onClick={() => setDetailStake(row)}
-          className="inline-flex items-center gap-1 text-xs font-medium text-[#F5B51B] hover:text-[#FFE08A] cursor-pointer"
-        >
-          <Eye className="w-3.5 h-3.5" />
-          View
-        </button>
-      ),
+      header: 'Status',
+      accessor: 'historyStatus',
+      render: (stake) => <StatusBadge status={stake.historyStatus} />,
     },
   ];
 
   return (
     <div className="space-y-6">
       <PageHero
-        title="STAKING VAULTS"
-        icon={Coins}
-        subtitle="Stake USDT through the automated 70/15/10/5 Buy-and-Pair Router. Lock your entry daily rate permanently before the next $500,000 cumulative volume halving."
+        title="STAKING PLANS"
+        subtitle="Choose a fixed-duration plan and review your deposit before staking."
         rightContent={
           <div className="rounded-xl bg-[#0A0A0A]/80 border border-[#F5B51B]/40 px-4 py-2.5 text-right">
-            <p className="text-[11px] text-[#A5A5A5]">Active New-Deposit Multiplier</p>
+            <p className="text-[11px] text-[#A5A5A5]">Available Demo Balance</p>
             <p className="text-lg font-bold text-[#FFE08A] font-mono tabular-nums">
-              {halvingInfo.multiplierPercent}%
+              {formatUSDT(availableUsdtBalance)}
             </p>
           </div>
         }
       />
 
-      {/* 4 Staking Plan Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {STAKING_PLANS.map((plan, idx) => {
-          const Icon = PLAN_ICONS[idx] || Coins;
+        {STAKING_PLANS.map((plan, index) => {
+          const Icon = PLAN_ICONS[index];
           const isSelected = selectedPlanId === plan.id;
-          const adjustedRate = +(plan.dailyRate * halvingInfo.multiplier).toFixed(4);
+
           return (
             <GlassCard
               key={plan.id}
-              hoverable
-              onClick={() => setSelectedPlanId(plan.id)}
-              className={`relative cursor-pointer flex flex-col justify-between gap-4 ${
-                isSelected
-                  ? 'border-[#F5B51B] shadow-[0_0_28px_-8px_rgba(245,181,27,0.45)]'
-                  : plan.popular
-                  ? 'border-[#1677FF]/60'
-                  : ''
+              className={`flex flex-col justify-between gap-5 ${
+                isSelected ? 'border-[#F5B51B] shadow-[0_0_28px_-8px_rgba(245,181,27,0.4)]' : ''
               }`}
             >
-              <div className="space-y-3">
+              <div className="space-y-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#FFE08A]">{plan.name}</span>
-                  {plan.popular ? (
-                    <span className="text-[11px] font-semibold text-[#60A5FA]">Most Popular</span>
-                  ) : (
-                    <span className="text-[11px] text-[#A5A5A5]">Min $10 USDT</span>
+                  <span className="text-sm font-semibold text-[#FFE08A]">{plan.name}</span>
+                  {plan.popular && (
+                    <span className="rounded-full bg-[#F5B51B]/12 px-2.5 py-1 text-[10px] font-semibold text-[#FFE08A]">
+                      POPULAR
+                    </span>
                   )}
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FFE08A]/25 to-[#D99000]/10 border border-[#F5B51B]/45 flex items-center justify-center text-[#F5B51B] shrink-0">
-                    <Icon className="w-5 h-5" />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#F5B51B]/40 bg-[#F5B51B]/10 text-[#F5B51B]">
+                    <Icon className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-white tabular-nums">
-                      {plan.durationDays} Days
-                    </h3>
-                    <p className="text-xs text-[#A5A5A5]">Fixed Lock Term</p>
+                    <h2 className="text-2xl font-bold text-white tabular-nums">
+                      {plan.durationDays}
+                      <span className="ml-1 text-sm font-medium text-[#A5A5A5]">days</span>
+                    </h2>
+                    <p className="text-xs text-[#A5A5A5]">Fixed lock</p>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-white/10 space-y-1.5 text-xs tabular-nums">
-                  <div className="flex justify-between">
-                    <span className="text-[#A5A5A5]">Initial Daily Rate</span>
-                    <span className="font-semibold text-white">{plan.dailyRate.toFixed(3)}%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#A5A5A5]">Current Tier Rate</span>
-                    <span className="font-semibold text-[#FFE08A]">{adjustedRate}%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#A5A5A5]">Simple Term ROI</span>
-                    <span className="font-semibold text-white">{plan.simpleROI.toFixed(2)}%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#A5A5A5]">Compounded ROI</span>
-                    <span className="font-semibold text-[#16C784]">
-                      {plan.compoundedROI.toFixed(2)}%
+                <div className="space-y-3 border-t border-white/10 pt-4 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[#A5A5A5]">Base daily rate</span>
+                    <span className="font-mono font-semibold text-white tabular-nums">
+                      {plan.dailyRate.toFixed(4)}%
                     </span>
                   </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[#A5A5A5]">Max profit total</span>
+                    <span className="font-mono font-semibold text-[#FFE08A] tabular-nums">
+                      {plan.maxProfitMultiplier.toFixed(2)}x
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[#A5A5A5]">Compounding boost</span>
+                    <span className="font-mono font-semibold text-[#16C784] tabular-nums">
+                      +{plan.compoundingBoost}%
+                    </span>
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-[#737373]">
+                    Max profit includes your principal.
+                  </p>
                 </div>
               </div>
 
               <GoldButton
-                size="sm"
                 fullWidth
+                size="sm"
                 variant={isSelected ? 'primary' : 'outline'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedPlanId(plan.id);
-                }}
+                onClick={() => handleSelectPlan(plan.id)}
               >
-                {isSelected ? 'Selected Plan' : 'Select Plan'}
-                <ArrowRight className="w-3.5 h-3.5" />
+                Select plan
+                <ArrowRight className="h-3.5 w-3.5" />
               </GoldButton>
             </GlassCard>
           );
         })}
       </section>
 
-      {/* Deposit Section + Daily Rewards & Holding Bonuses */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        {/* Deposit & 70/15/10/5 Splitter */}
-        <GlassCard className="xl:col-span-7 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-semibold text-white">Deposit & Stake USDT</h2>
-              <p className="text-xs text-[#A5A5A5]">
-                Selected: <strong className="text-[#FFE08A]">{selectedPlan.name} ({selectedPlan.durationDays} Days)</strong> · Min $10 USDT
-              </p>
-            </div>
-            <span className="text-xs text-[#A5A5A5] font-mono tabular-nums">
-              Demo Balance: <strong className="text-white">{formatUSDT(availableUsdtBalance)}</strong>
-            </span>
+      <section className="rounded-2xl border border-[#F5B51B]/25 bg-[#0A0A0A]/75 p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#F5B51B]" />
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-white">Before you stake</p>
+            <p className="text-xs leading-relaxed text-[#A5A5A5]">
+              Minimum deposit is $10 USDT. Rates and rewards are protocol projections, not
+              guaranteed returns. Demo preview only; staking contracts are not deployed.
+            </p>
           </div>
-
-          <div className="space-y-3">
-            <label htmlFor="stake-amount" className="block text-xs font-medium text-[#D4D4D8]">
-              Enter Deposit Amount (USDT)
-            </label>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <input
-                  id="stake-amount"
-                  type="number"
-                  min="10"
-                  step="10"
-                  value={depositInput}
-                  onChange={(e) => setDepositInput(e.target.value)}
-                  placeholder="e.g. 250"
-                  className="w-full rounded-xl bg-[#090909] border border-[#F5B51B]/40 px-4 py-3 text-base font-mono font-semibold text-white placeholder:text-[#737373] focus:outline-none focus:border-[#F5B51B] tabular-nums"
-                />
-                <button
-                  type="button"
-                  onClick={() => setDepositInput(String(Math.floor(availableUsdtBalance)))}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-[#F5B51B]/15 text-[#FFE08A] text-xs font-semibold hover:bg-[#F5B51B]/25 cursor-pointer"
-                >
-                  Max
-                </button>
-              </div>
-            </div>
-
-            {amountError && <p className="text-xs text-[#FF6B6B]">{amountError}</p>}
-
-            <div className="grid grid-cols-4 gap-2">
-              {QUICK_AMOUNTS.map((amt) => (
-                <button
-                  key={amt}
-                  type="button"
-                  onClick={() => setDepositInput(String(amt))}
-                  className={`py-2 rounded-xl text-xs font-semibold font-mono tabular-nums border transition-colors cursor-pointer ${
-                    Number(depositInput) === amt
-                      ? 'bg-[#F5B51B]/20 border-[#F5B51B] text-[#FFE08A]'
-                      : 'bg-[#090909] border-white/10 text-[#D4D4D8] hover:border-[#F5B51B]/45'
-                  }`}
-                >
-                  ${amt.toLocaleString()}
-                </button>
-              ))}
-            </div>
-
-            {/* Auto-Compounding Toggle */}
-            <div className="flex items-center justify-between rounded-xl bg-[#090909] border border-white/10 p-3.5">
-              <div>
-                <p className="text-sm font-medium text-white">Auto-Compounding (00:00 UTC)</p>
-                <p className="text-xs text-[#A5A5A5]">
-                  Automatically compounds daily earned rewards into your active staking principal.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autoCompound}
-                onClick={() => setAutoCompound((v) => !v)}
-                className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
-                  autoCompound ? 'bg-[#F5B51B]' : 'bg-white/15'
-                }`}
-              >
-                <span
-                  className={`block w-5 h-5 rounded-full bg-[#050505] transition-transform ${
-                    autoCompound ? 'translate-x-6' : 'translate-x-0.5'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div className="rounded-xl bg-[#090909] border border-[#F5B51B]/25 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums">
-              <div>
-                <span className="text-[#A5A5A5]">Est. Daily Reward (Current Tier):</span>
-                <span className="ml-2 font-mono font-bold text-[#FFE08A]">
-                  {formatUSDT(estimatedDailyUsdt, 3)} / day
-                </span>
-              </div>
-              <div>
-                <span className="text-[#A5A5A5]">Locked Rate:</span>
-                <span className="ml-1.5 font-mono font-semibold text-white">
-                  {effectiveDailyRate}%
-                </span>
-              </div>
-            </div>
-
-            <GoldButton
-              fullWidth
-              size="lg"
-              loading={submitting}
-              disabled={Boolean(amountError) || numericAmount < 10}
-              onClick={handleOpenConfirm}
-            >
-              {isConnected ? (
-                <>
-                  Prepare Staking Deposit (Demo Preview)
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              ) : (
-                <>
-                  <Wallet className="w-4 h-4" />
-                  Connect Wallet to Stake
-                </>
-              )}
-            </GoldButton>
-          </div>
-
-          {/* 70 / 15 / 10 / 5 Automated Deposit Distribution */}
-          <div className="pt-4 border-t border-white/10 space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-white">
-                Automated Deposit Splitter (70 / 15 / 10 / 5)
-              </span>
-              <span className="text-[#FFE08A]">85% Upward Market Buy Pressure</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              {DEPOSIT_SPLITTER.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-xl bg-[#090909] border border-white/10 p-3 space-y-1"
-                >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className="text-base font-bold font-mono tabular-nums"
-                      style={{ color: item.color }}
-                    >
-                      {item.percentage}%
-                    </span>
-                    <span className="text-[11px] font-mono text-[#A5A5A5] tabular-nums">
-                      {formatUSDT((numericAmount * item.percentage) / 100)}
-                    </span>
-                  </div>
-                  <p className="text-xs font-semibold text-white">{item.label}</p>
-                  <p className="text-[11px] text-[#A5A5A5] leading-snug">{item.detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </GlassCard>
-
-        {/* Right Column: Daily Earned Rewards + Holding Bonuses */}
-        <div className="xl:col-span-5 flex flex-col gap-5">
-          <GlassCard className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Gift className="w-4 h-4 text-[#F5B51B]" />
-                <h2 className="text-base font-semibold text-white">Daily Staking Rewards</h2>
-              </div>
-              <span className="text-xs text-[#A5A5A5]">Demo Accrual</span>
-            </div>
-
-            <div>
-              <p className="text-3xl font-bold text-[#FFE08A] font-mono tabular-nums">
-                {formatUSDT(unclaimedStakingRewards)}
-              </p>
-              <p className="mt-1 text-xs text-[#A5A5A5]">
-                Available to claim directly or compound into your active stake at 00:00 UTC.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <GoldButton
-                size="md"
-                fullWidth
-                disabled={unclaimedStakingRewards <= 0}
-                onClick={() => claimRewardBucket('staking')}
-              >
-                Claim Rewards
-              </GoldButton>
-              <GoldButton
-                size="md"
-                variant="outline"
-                fullWidth
-                disabled={unclaimedStakingRewards <= 0}
-                onClick={compoundStakingRewards}
-              >
-                <RefreshCw className="w-4 h-4" />
-                Compound
-              </GoldButton>
-            </div>
-          </GlassCard>
-
-          <GlassCard className="flex-1 space-y-4">
-            <div className="flex items-center gap-2">
-              <Crown className="w-4 h-4 text-[#F5B51B]" />
-              <h2 className="text-base font-semibold text-white">
-                Unclaimed Reward Holding Bonuses
-              </h2>
-            </div>
-
-            <div className="space-y-3">
-              {HOLDING_BONUSES.map((bonus) => (
-                <div
-                  key={bonus.days}
-                  className="rounded-xl bg-[#090909] border border-[#F5B51B]/25 p-3.5 flex items-start gap-3"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-[#16C784] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-white">{bonus.label}</p>
-                      <span className="text-xs font-mono font-bold text-[#FFE08A]">
-                        +{bonus.bonusPercent}%
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#A5A5A5] leading-relaxed">
-                      {bonus.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="rounded-xl bg-[#1677FF]/10 border border-[#1677FF]/30 p-3 text-xs text-[#BFDBFE] leading-relaxed">
-              Existing stakes keep their locked entry rate for the entire duration even after
-              platform staking volume crosses future $500,000 halving milestones.
-            </div>
-          </GlassCard>
         </div>
+        <details className="mt-4 border-t border-white/10 pt-3">
+          <summary className="cursor-pointer text-xs font-semibold text-[#FFE08A]">
+            View plan limits and loyalty rules
+          </summary>
+          <ul className="mt-3 space-y-2 pl-4 text-xs leading-relaxed text-[#A5A5A5]">
+            <li>
+              <CheckCircle2 className="mr-2 inline h-3.5 w-3.5 text-[#16C784]" />
+              Profit is capped at the plan limit (principal + profit); reaching the cap requires a
+              new stake to earn again.
+            </li>
+            <li>
+              <CheckCircle2 className="mr-2 inline h-3.5 w-3.5 text-[#16C784]" />
+              Every 5,000,000 $AETHX distributed reduces base daily rates by 15% for new deposits.
+            </li>
+            <li>
+              <CheckCircle2 className="mr-2 inline h-3.5 w-3.5 text-[#16C784]" />
+              A 90-day no-sell streak unlocks +5% APY; 180 days unlocks +12% APY and priority access
+              to V3 LP fee dividends.
+            </li>
+            <li>
+              <CheckCircle2 className="mr-2 inline h-3.5 w-3.5 text-[#16C784]" />
+              Rewards can be claimed every 7 days or auto-compounded daily at no fee.
+            </li>
+          </ul>
+        </details>
       </section>
 
-      {/* Active Staking Positions Table */}
-      <GlassCard className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <section className="space-y-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-base font-semibold text-white">Your Active Staking Positions</h2>
-            <p className="text-xs text-[#A5A5A5]">
-              Demo positions · Click Auto-Compound to toggle daily compounding or inspect lock details
+            <h2 className="text-lg font-semibold text-white">My staking activity</h2>
+            <p className="mt-1 text-xs text-[#A5A5A5]">
+              Track active positions and completed stake history.
             </p>
           </div>
-          <span className="text-xs font-mono text-[#FFE08A] tabular-nums">
-            {stakes.length} Active Stakes
-          </span>
-        </div>
-
-        <DataTable
-          columns={activeStakeColumns}
-          data={stakes}
-          searchable
-          searchPlaceholder="Filter by plan or ID..."
-          emptyTitle="No active stakes yet"
-          emptyDescription="Select a staking plan above and deposit at least $10 USDT to start accruing rewards."
-        />
-      </GlassCard>
-
-      {/* Section 18: Staking Rate Halving Engine */}
-      <GlassCard className="space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <TrendingDown className="w-4 h-4 text-[#F5B51B]" />
-              <h2 className="text-base font-semibold text-white">
-                Algorithmic Staking Rate Halving ($500,000 Volume Milestones)
-              </h2>
+          <div
+            className="flex items-center justify-end gap-4 rounded-xl border border-[#F5B51B]/25 bg-[#0A0A0A]/80 px-4 py-3 sm:w-fit"
+            style={{ marginLeft: 'auto' }}
+          >
+            <div className="text-right">
+              <p className="text-[11px] text-[#A5A5A5]">Claimable staking rewards</p>
+              <p className="mt-0.5 font-mono text-sm font-bold text-[#FFE08A]">
+                {formatUSDT(unclaimedStakingRewards)}
+              </p>
             </div>
-            <p className="text-xs text-[#A5A5A5]">
-              Formula: <span className="font-mono text-[#FFE08A]">New Rate = Previous Rate × 0.80</span>{' '}
-              (20% reduction per $500K cumulative volume). Existing stakes retain their original
-              locked entry rate.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
-            <div className="rounded-xl bg-[#090909] border border-white/10 px-3.5 py-2">
-              <span className="text-[#A5A5A5] block">Current Multiplier</span>
-              <span className="font-mono font-bold text-[#FFE08A] text-sm">
-                {halvingInfo.multiplierPercent}%
-              </span>
-            </div>
-            <div className="rounded-xl bg-[#090909] border border-white/10 px-3.5 py-2">
-              <span className="text-[#A5A5A5] block">Next Milestone</span>
-              <span className="font-mono font-bold text-white text-sm">
-                {formatUSDT(halvingInfo.nextMilestone, 0)}
-              </span>
-            </div>
+            <GoldButton
+              size="sm"
+              disabled={unclaimedStakingRewards <= 0}
+              onClick={() => claimRewardBucket('staking')}
+            >
+              <Gift className="h-4 w-4" />
+              Claim rewards
+            </GoldButton>
           </div>
         </div>
 
-        {/* Milestone Progress Bar */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs tabular-nums">
-            <span className="text-[#D4D4D8]">
-              Cumulative Platform Staking Volume:{' '}
-              <strong className="text-white font-mono">
-                {formatUSDT(platformStakingVolume, 0)}
-              </strong>
-            </span>
-            <span className="text-[#FFE08A] font-mono">
-              {formatUSDT(halvingInfo.remainingToNext, 0)} remaining to next 20% halving
+        <div className="flex gap-2 border-b border-white/10">
+          {[
+            { id: 'active', label: `Active stakes (${activeStakes.length})` },
+            { id: 'history', label: `Stake history (${stakeHistory.length})` },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStakeTab(tab.id)}
+              aria-pressed={stakeTab === tab.id}
+              className={`border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
+                stakeTab === tab.id
+                  ? 'border-[#F5B51B] text-[#FFE08A]'
+                  : 'border-transparent text-[#A5A5A5] hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <GlassCard className="space-y-4" padding="p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-white">
+              {stakeTab === 'active' ? 'Active positions' : 'All staking records'}
+            </h3>
+            <span className="text-xs text-[#A5A5A5]">
+              {stakeTab === 'active' ? activeStakes.length : stakeHistory.length} records
             </span>
           </div>
-          <div className="h-3 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full bg-gold-gradient rounded-full transition-all duration-300"
-              style={{ width: `${halvingInfo.progressPercent}%` }}
-            />
+          <DataTable
+            columns={stakeTab === 'active' ? activeStakeColumns : historyColumns}
+            data={stakeTab === 'active' ? activeStakes : stakeHistory}
+            emptyTitle={stakeTab === 'active' ? 'No active stakes yet' : 'No staking history yet'}
+            emptyDescription={
+              stakeTab === 'active'
+                ? 'Your open positions will appear here as soon as you stake.'
+                : 'Every stake you create will be recorded here, including active positions.'
+            }
+          />
+        </GlassCard>
+      </section>
+
+      <Modal
+        isOpen={depositModalOpen}
+        onClose={() => setDepositModalOpen(false)}
+        title={`Stake with ${selectedPlan.name}`}
+        subtitle={`${selectedPlan.durationDays}-day fixed lock · Minimum ${formatUSDT(selectedPlan.minDeposit)} USDT`}
+        maxWidth="max-w-xl"
+      >
+        <div className="space-y-5">
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-xl border border-white/10 bg-[#090909] p-3">
+              <p className="text-[10px] text-[#A5A5A5]">Base daily rate</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-white">
+                {selectedPlan.dailyRate.toFixed(4)}%
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-[#090909] p-3">
+              <p className="text-[10px] text-[#A5A5A5]">Max profit total</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#FFE08A]">
+                {selectedPlan.maxProfitMultiplier.toFixed(2)}x
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-[#090909] p-3">
+              <p className="text-[10px] text-[#A5A5A5]">Compounding boost</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-[#16C784]">
+                +{selectedPlan.compoundingBoost}%
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* Historical & Projected Halving Rate Schedule */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[660px] text-xs">
-            <thead>
-              <tr className="border-b border-[#F5B51B]/25 text-[#A5A5A5]">
-                <th className="py-2.5 px-3">Volume Milestone</th>
-                <th className="py-2.5 px-3 text-right">Multiplier</th>
-                <th className="py-2.5 px-3 text-right">Plan 1 (90d)</th>
-                <th className="py-2.5 px-3 text-right">Plan 2 (180d)</th>
-                <th className="py-2.5 px-3 text-right">Plan 3 (300d)</th>
-                <th className="py-2.5 px-3 text-right">Plan 4 (600d)</th>
-                <th className="py-2.5 px-3 text-right">Cumulative LP USDT</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.06] font-mono tabular-nums">
-              {HALVING_MILESTONES.map((row) => {
-                const isCurrent =
-                  platformStakingVolume >= row.milestone &&
-                  platformStakingVolume < row.milestone + 500_000;
-                return (
-                  <tr
-                    key={row.label}
-                    className={
-                      isCurrent ? 'bg-[#F5B51B]/12 text-[#FFE08A] font-semibold' : 'text-[#D4D4D8]'
-                    }
-                  >
-                    <td className="py-2.5 px-3 font-sans">
-                      {row.label}{' '}
-                      {isCurrent && (
-                        <span className="ml-1.5 text-[11px] font-semibold text-[#F5B51B]">
-                          · Current Tier
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-3 text-right">{row.multiplier.toFixed(2)}%</td>
-                    <td className="py-2.5 px-3 text-right">{row.plan1.toFixed(4)}%</td>
-                    <td className="py-2.5 px-3 text-right">{row.plan2.toFixed(4)}%</td>
-                    <td className="py-2.5 px-3 text-right">{row.plan3.toFixed(4)}%</td>
-                    <td className="py-2.5 px-3 text-right">{row.plan4.toFixed(4)}%</td>
-                    <td className="py-2.5 px-3 text-right">{formatUSDT(row.cumulativeLpUsdt, 0)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </GlassCard>
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <label htmlFor="stake-amount" className="text-xs font-medium text-[#D4D4D8]">
+                Deposit amount (USDT)
+              </label>
+              <span className="text-[11px] text-[#A5A5A5]">
+                Balance: {formatUSDT(availableUsdtBalance)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl border border-[#F5B51B]/35 bg-[#090909] px-3 focus-within:border-[#F5B51B]">
+              <input
+                id="stake-amount"
+                type="number"
+                min={selectedPlan.minDeposit}
+                step="1"
+                value={depositInput}
+                onChange={(event) => setDepositInput(event.target.value)}
+                placeholder="Enter amount"
+                className="min-w-0 flex-1 bg-transparent py-3 font-mono text-base font-semibold text-white placeholder:text-[#737373] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setDepositInput(String(Math.floor(availableUsdtBalance)))}
+                className="shrink-0 rounded-lg bg-[#F5B51B]/15 px-3 py-1.5 text-xs font-semibold text-[#FFE08A] transition-colors hover:bg-[#F5B51B]/25"
+              >
+                Max
+              </button>
+            </div>
+            {amountError && <p className="mt-2 text-xs text-[#FF6B6B]">{amountError}</p>}
+          </div>
 
-      {/* Deposit Confirmation Modal */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoCompound}
+            aria-label="Auto-compound rewards"
+            onClick={() => setAutoCompound((value) => !value)}
+            className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-[#090909] p-3.5 text-left transition-colors duration-300 ease-in-out hover:border-[#F5B51B]/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5B51B]"
+          >
+            <span>
+              <span className="block text-sm font-medium text-white">Auto-compound rewards</span>
+              <span className="mt-0.5 block text-xs text-[#A5A5A5]">
+                Compound eligible rewards daily at no fee.
+              </span>
+            </span>
+            <span
+              className={`relative ml-3 h-6 w-11 shrink-0 rounded-full transition-colors ${
+                autoCompound ? 'bg-[#F5B51B]' : 'bg-white/15'
+              }`}
+            >
+              <span
+                className="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-[#050505] transition-transform duration-300 ease-in-out"
+                style={{ transform: `translateX(${autoCompound ? 20 : 0}px)` }}
+              />
+            </span>
+          </button>
+
+          <div className="flex items-center justify-between rounded-xl border border-[#F5B51B]/20 bg-[#F5B51B]/5 p-3.5 text-xs">
+            <span className="text-[#A5A5A5]">Estimated daily reward · demo tier</span>
+            <span className="font-mono font-semibold text-[#FFE08A]">
+              {formatUSDT(estimatedDailyUsdt, 3)}
+            </span>
+          </div>
+
+          <GoldButton
+            fullWidth
+            size="lg"
+            loading={submitting}
+            disabled={Boolean(amountError) || numericAmount < selectedPlan.minDeposit}
+            onClick={handleOpenConfirm}
+          >
+            {isConnected ? 'Review stake' : 'Connect wallet to continue'}
+            {!isConnected && <Wallet className="h-4 w-4" />}
+            {isConnected && <ArrowRight className="h-4 w-4" />}
+          </GoldButton>
+        </div>
+      </Modal>
+
       <ConfirmDialog
         isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
+        onClose={() => {
+          setConfirmOpen(false);
+          setPreparedPayload(null);
+        }}
         onConfirm={handleConfirmDeposit}
-        title="Confirm Demo Staking Deposit"
-        confirmLabel="Confirm Demo Stake"
+        title="Confirm demo stake"
+        confirmLabel="Confirm stake"
       >
         {preparedPayload && (
           <div className="space-y-3 text-xs">
-            <div className="rounded-xl bg-[#F5B51B]/10 border border-[#F5B51B]/35 p-3 flex items-start gap-2.5 text-[#FFE08A]">
-              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#F5B51B]/35 bg-[#F5B51B]/10 p-3 text-[#FFE08A]">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                Demo Preview Only: Smart contracts are not deployed yet. This records a local
-                preview stake without submitting a real BSC transaction.
+                Demo preview only. No on-chain transaction will be submitted because staking
+                contracts are not deployed.
               </span>
             </div>
-
-            <div className="rounded-xl bg-[#0A0A0A] border border-white/10 p-3.5 space-y-2 tabular-nums">
-              <div className="flex justify-between">
-                <span className="text-[#A5A5A5]">Selected Plan</span>
+            <div className="space-y-2 rounded-xl border border-white/10 bg-[#0A0A0A] p-3.5 tabular-nums">
+              <div className="flex justify-between gap-3">
+                <span className="text-[#A5A5A5]">Selected plan</span>
                 <span className="font-semibold text-white">
-                  {selectedPlan.name} ({selectedPlan.durationDays} Days)
+                  {selectedPlan.name} · {selectedPlan.durationDays} days
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[#A5A5A5]">Deposit Amount</span>
+              <div className="flex justify-between gap-3">
+                <span className="text-[#A5A5A5]">Deposit</span>
                 <span className="font-mono font-bold text-[#FFE08A]">
                   {formatUSDT(preparedPayload.amountUSDT)}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[#A5A5A5]">Auto-Compounding</span>
-                <span className="text-white">{preparedPayload.autoCompound ? 'Enabled' : 'Disabled'}</span>
-              </div>
-              <div className="pt-2 border-t border-white/10 space-y-1 text-[11px] text-[#A5A5A5]">
-                <div className="flex justify-between">
-                  <span>35% LP Market Buy + 35% LP Pair</span>
-                  <span className="font-mono text-white">
-                    {formatUSDT(
-                      preparedPayload.splitterBreakdown.lpMarketBuy +
-                        preparedPayload.splitterBreakdown.lpUsdtPair
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>15% Buyback & Burn</span>
-                  <span className="font-mono text-white">
-                    {formatUSDT(preparedPayload.splitterBreakdown.buybackAndBurn)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>10% Creator / 5% Security Reserve</span>
-                  <span className="font-mono text-white">
-                    {formatUSDT(
-                      preparedPayload.splitterBreakdown.creatorAndOps +
-                        preparedPayload.splitterBreakdown.securityReserve
-                    )}
-                  </span>
-                </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-[#A5A5A5]">Auto-compounding</span>
+                <span className="text-white">
+                  {preparedPayload.autoCompound ? 'On' : 'Off'}
+                </span>
               </div>
             </div>
           </div>
         )}
       </ConfirmDialog>
-
-      {/* Active Stake Details Modal */}
-      <Modal
-        isOpen={Boolean(detailStake)}
-        onClose={() => setDetailStake(null)}
-        title={detailStake ? `${detailStake.planName} — ${detailStake.id}` : 'Stake Details'}
-        subtitle="Locked entry rate & holding bonus tracker (Demo Data)"
-      >
-        {detailStake && (
-          <div className="space-y-4 text-xs tabular-nums">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#0A0A0A] border border-white/10 p-3">
-                <span className="text-[#A5A5A5]">Principal Deposited</span>
-                <p className="mt-1 text-base font-bold text-white">
-                  {formatUSDT(detailStake.amountUSDT)}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#0A0A0A] border border-white/10 p-3">
-                <span className="text-[#A5A5A5]">Accumulated Reward</span>
-                <p className="mt-1 text-base font-bold text-[#16C784]">
-                  {formatUSDT(detailStake.accumulatedRewardUSDT)}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#0A0A0A] border border-white/10 p-3">
-                <span className="text-[#A5A5A5]">Locked Daily Rate</span>
-                <p className="mt-1 text-base font-bold text-[#FFE08A] font-mono">
-                  {detailStake.lockedDailyRate}% / day
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#0A0A0A] border border-white/10 p-3">
-                <span className="text-[#A5A5A5]">Unclaimed Hold Streak</span>
-                <p className="mt-1 text-base font-bold text-white">
-                  {detailStake.daysHeldUnclaimed} Days
-                </p>
-              </div>
-            </div>
-            <p className="text-[#A5A5A5] leading-relaxed">
-              {detailStake.daysHeldUnclaimed >= 90
-                ? 'Eligible for the +5% 90-day unclaimed holding bonus. Continue holding until day 180 to upgrade to +12% overall.'
-                : `Hold unclaimed rewards for ${90 - detailStake.daysHeldUnclaimed} more consecutive days to unlock the +5% holding bonus.`}
-            </p>
-            <div className="flex justify-end">
-              <GoldButton size="sm" variant="outline" onClick={() => setDetailStake(null)}>
-                Close
-              </GoldButton>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   );
 }

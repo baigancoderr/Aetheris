@@ -26,14 +26,12 @@ import useWallet from '../hooks/useWallet';
 import { formatUSDT, shortenAddress } from '../utils/formatCurrency';
 
 const LEVEL_TABS = ['All', 1, 2, 3, 4, 5];
-const STATUS_FILTERS = ['All', 'Active', 'Inactive'];
 
 export default function MyTeam() {
   const { user } = useAuth();
   const { walletAddress } = useWallet();
 
   const [selectedLevel, setSelectedLevel] = useState('All');
-  const [statusFilter, setStatusFilter] = useState('All');
 
   const strongLegVolume = 54200;
   const otherLegsVolume = 71550;
@@ -62,11 +60,9 @@ export default function MyTeam() {
 
   const filteredMembers = useMemo(() => {
     return TEAM_TABLE_MEMBERS.filter((member) => {
-      const matchesLevel = selectedLevel === 'All' || member.level === selectedLevel;
-      const matchesStatus = statusFilter === 'All' || member.status === statusFilter;
-      return matchesLevel && matchesStatus;
+      return selectedLevel === 'All' || member.level === selectedLevel;
     });
-  }, [selectedLevel, statusFilter]);
+  }, [selectedLevel]);
 
   const filteredSummary = useMemo(() => {
     const totalStake = filteredMembers.reduce((sum, m) => sum + m.selfStake, 0);
@@ -282,49 +278,24 @@ export default function MyTeam() {
             </p>
           </div>
 
-          {/* Level-Wise Filter Bar + Status Filter */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div
-              className="flex items-center gap-1 p-1 rounded-xl bg-[#080808] border border-[#F5B51B]/25 overflow-x-auto max-w-full"
-              role="tablist"
+          {/* Level-Wise Filter Dropdown */}
+          <div className="flex items-center gap-2">
+            <Filter className="w-3.5 h-3.5 text-[#F5B51B] shrink-0" />
+            <select
               aria-label="Filter team members by level"
+              value={selectedLevel}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSelectedLevel(val === 'All' ? 'All' : Number(val));
+              }}
+              className="rounded-xl bg-[#090909] border border-[#F5B51B]/35 px-3 py-2 text-xs font-medium text-white focus:outline-none focus:border-[#F5B51B] cursor-pointer"
             >
-              {LEVEL_TABS.map((lvl) => {
-                const active = selectedLevel === lvl;
-                return (
-                  <button
-                    key={lvl}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setSelectedLevel(lvl)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-gold-gradient text-[#0A0804]'
-                        : 'text-[#A5A5A5] hover:text-white'
-                    }`}
-                  >
-                    {lvl === 'All' ? `All (${levelCounts.All})` : `Level ${lvl} (${levelCounts[lvl]})`}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5 text-[#F5B51B] shrink-0" />
-              <select
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-xl bg-[#090909] border border-[#F5B51B]/35 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F5B51B]"
-              >
-                {STATUS_FILTERS.map((st) => (
-                  <option key={st} value={st}>
-                    {st === 'All' ? 'All Statuses' : st}
-                  </option>
-                ))}
-              </select>
-            </div>
+              {LEVEL_TABS.map((lvl) => (
+                <option key={lvl} value={lvl} className="bg-[#090909] text-white">
+                  {lvl === 'All' ? `All (${levelCounts.All})` : `Level ${lvl} (${levelCounts[lvl]})`}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -335,7 +306,7 @@ export default function MyTeam() {
           searchPlaceholder="Search member, wallet, or sponsor..."
           pageSize={8}
           emptyTitle="No team members in this filter"
-          emptyDescription="Switch to All Levels or clear the status/search filter to view your full 5-level team."
+          emptyDescription="Switch to All or clear the search filter to view your full 5-level team."
         />
       </GlassCard>
 

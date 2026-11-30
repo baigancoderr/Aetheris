@@ -64,8 +64,8 @@ export default function Dashboard() {
         }
       />
 
-      {/* 5 Primary KPI Stat Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      {/* 4 Primary KPI Stat Cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label="Total Supply"
           value={formatToken(PROTOCOL_METRICS.totalFixedSupply, 0, '')}
@@ -93,14 +93,6 @@ export default function Dashboard() {
           subValue="USDT · Cumulative Demo"
           delta="+8.6%"
           icon={Wallet}
-        />
-        <StatCard
-          label="Current Leadership Rank"
-          value={user.rank}
-          subValue="50:50 Balanced Qualified"
-          icon={Crown}
-          highlight
-          onClick={() => navigate('/my-team')}
         />
       </section>
 
@@ -173,7 +165,7 @@ export default function Dashboard() {
               <GoldButton size="sm" onClick={() => navigate('/staking')}>
                 Deposit & Stake
               </GoldButton>
-              <GoldButton size="sm" variant="outline" onClick={() => navigate('/rewards')}>
+              <GoldButton size="sm" variant="outline" onClick={() => navigate('/withdrawals')}>
                 Manage Withdrawals
               </GoldButton>
             </div>
@@ -181,15 +173,106 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Staking Plans Preview + Leadership Rank Progress */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        <div className="xl:col-span-8">
-          <GlassCard className="h-full space-y-4">
+      {/* Protocol Updates + Leadership Rank */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+        <GlassCard className="h-full">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2">
+              <Bell className="w-4 h-4 text-[#F5B51B]" />
+              <h2 className="text-base font-semibold text-white">
+                Latest Protocol Architecture Updates
+              </h2>
+            </div>
+            <span className="text-xs text-[#A5A5A5]">Specification v2.0</span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4">
+            {PROTOCOL_UPDATES.slice(0, 1).map((item) => (
+              <div
+                key={item.id}
+                className="rounded-xl bg-[#0A0A0A] border border-white/10 hover:border-[#F5B51B]/45 p-4 flex flex-col justify-between gap-3 transition-colors"
+              >
+                <div>
+                  <p className="text-[11px] font-medium text-[#F5B51B]">{item.date}</p>
+                  <h3 className="mt-1 text-sm font-semibold text-white">{item.title}</h3>
+                  <p className="mt-1.5 text-xs text-[#A5A5A5] leading-relaxed">{item.summary}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate(item.route)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFE08A] hover:text-[#F5B51B] self-start cursor-pointer"
+                >
+                  Explore Details
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+
+        <GlassCard className="h-full flex flex-col justify-between gap-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-base font-semibold text-white">
+              <Crown className="w-4 h-4 text-[#F5B51B]" />
+              <span>Leadership Rank</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/leaderboard')}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#F5B51B] hover:text-[#FFE08A] cursor-pointer"
+            >
+              Leaderboard
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#FFE08A]/30 via-[#F5B51B]/20 to-[#8F5A00]/20 border border-[#F5B51B]/65 flex flex-col items-center justify-center shrink-0 shadow-[0_0_26px_-6px_rgba(245,181,27,0.55)]">
+              <span className="font-display text-2xl font-bold text-[#FFE08A]">R3</span>
+              <span className="text-[10px] font-semibold tracking-wider text-[#F5B51B]">
+                GOLD
+              </span>
+            </div>
+            <div className="space-y-1 min-w-0">
+              <p className="text-lg font-bold text-white">{user.rank}</p>
+              <p className="text-xs text-[#A5A5A5]">
+                3.0% cumulative daily team ROI share
+              </p>
+              <p className="text-xs text-[#FFE08A] font-medium tabular-nums">
+                Qualifying Volume: $50,000 USDT
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[#A5A5A5]">Next Rank: R4 – Platinum</span>
+              <span className="font-mono font-semibold text-white tabular-nums">
+                $50,000 / $100,000
+              </span>
+            </div>
+            <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+              <div className="h-full w-1/2 bg-gold-gradient rounded-full" />
+            </div>
+            <p className="text-[11px] text-[#A5A5A5]">
+              50:50 Balanced Volume Rule: Strong Leg max $50,000 · Other Legs min $50,000
+            </p>
+          </div>
+
+          <GoldButton variant="outline" size="sm" fullWidth onClick={() => navigate('/my-team')}>
+            Inspect Team Tree & Legs
+          </GoldButton>
+        </GlassCard>
+      </section>
+
+      {/* Full-width Staking Plans Preview */}
+      <section>
+        <GlassCard className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-white">Staking Plans Preview</h2>
                 <p className="text-xs text-[#A5A5A5]">
-                  Min $10 USDT · Base entry rates before $500K volume halving multiplier
+                  Min $10 USDT · Choose a fixed-duration plan
                 </p>
               </div>
               <button
@@ -229,15 +312,15 @@ export default function Dashboard() {
                           {plan.durationDays} Days
                         </p>
                         <p className="text-xs text-[#A5A5A5] tabular-nums">
-                          {plan.dailyRate.toFixed(3)}% / day
+                          {plan.dailyRate.toFixed(4)}% / day
                         </p>
                       </div>
                       <div className="pt-1 space-y-0.5 text-xs tabular-nums">
                         <p className="text-[#FFE08A] font-semibold">
-                          {plan.simpleROI.toFixed(2)}% Simple ROI
+                          Up to {plan.maxProfitMultiplier.toFixed(2)}x total
                         </p>
                         <p className="text-[#16C784]">
-                          {plan.compoundedROI.toFixed(2)}% Compounded
+                          +{plan.compoundingBoost}% compounding boost
                         </p>
                       </div>
                     </div>
@@ -253,99 +336,8 @@ export default function Dashboard() {
                 );
               })}
             </div>
-          </GlassCard>
-        </div>
-
-        <div className="xl:col-span-4">
-          <GlassCard className="h-full flex flex-col justify-between gap-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-base font-semibold text-white">
-                <Crown className="w-4 h-4 text-[#F5B51B]" />
-                <span>Leadership Rank</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/leaderboard')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#F5B51B] hover:text-[#FFE08A] cursor-pointer"
-              >
-                Leaderboard
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#FFE08A]/30 via-[#F5B51B]/20 to-[#8F5A00]/20 border border-[#F5B51B]/65 flex flex-col items-center justify-center shrink-0 shadow-[0_0_26px_-6px_rgba(245,181,27,0.55)]">
-                <span className="font-display text-2xl font-bold text-[#FFE08A]">R3</span>
-                <span className="text-[10px] font-semibold tracking-wider text-[#F5B51B]">
-                  GOLD
-                </span>
-              </div>
-              <div className="space-y-1 min-w-0">
-                <p className="text-lg font-bold text-white">{user.rank}</p>
-                <p className="text-xs text-[#A5A5A5]">
-                  3.0% cumulative daily team ROI share
-                </p>
-                <p className="text-xs text-[#FFE08A] font-medium tabular-nums">
-                  Qualifying Volume: $50,000 USDT
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#A5A5A5]">Next Rank: R4 – Platinum</span>
-                <span className="font-mono font-semibold text-white tabular-nums">
-                  $50,000 / $100,000
-                </span>
-              </div>
-              <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
-                <div className="h-full w-1/2 bg-gold-gradient rounded-full" />
-              </div>
-              <p className="text-[11px] text-[#A5A5A5]">
-                50:50 Balanced Volume Rule: Strong Leg max $50,000 · Other Legs min $50,000
-              </p>
-            </div>
-
-            <GoldButton variant="outline" size="sm" fullWidth onClick={() => navigate('/my-team')}>
-              Inspect Team Tree & Legs
-            </GoldButton>
-          </GlassCard>
-        </div>
+        </GlassCard>
       </section>
-
-      {/* Latest Protocol Updates */}
-      <GlassCard>
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 text-[#F5B51B]" />
-            <h2 className="text-base font-semibold text-white">Latest Protocol Architecture Updates</h2>
-          </div>
-          <span className="text-xs text-[#A5A5A5]">Specification v2.0</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {PROTOCOL_UPDATES.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-xl bg-[#0A0A0A] border border-white/10 hover:border-[#F5B51B]/45 p-4 flex flex-col justify-between gap-3 transition-colors"
-            >
-              <div>
-                <p className="text-[11px] font-medium text-[#F5B51B]">{item.date}</p>
-                <h3 className="mt-1 text-sm font-semibold text-white">{item.title}</h3>
-                <p className="mt-1.5 text-xs text-[#A5A5A5] leading-relaxed">{item.summary}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate(item.route)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFE08A] hover:text-[#F5B51B] self-start cursor-pointer"
-              >
-                Explore Details
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </GlassCard>
     </div>
   );
 }

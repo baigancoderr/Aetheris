@@ -24,8 +24,8 @@ export const PROTOCOL_METRICS = {
   baseFloorTokens: 100_000,
   baseFloorUSDT: 25_000,
   ascendingBandTokens: 8_300_000,
-  sellTaxTotal: 6,
-  sellTaxBreakdown: { burn: 3, liquidity: 2, reserve: 1 },
+  sellTaxTotal: 9.9,
+  sellTaxBreakdown: { burn: 4, liquidity: 2, staking: 2, creator: 1.9 },
   foundingPioneers: {
     seats: 250,
     perSeatUSDT: 250,
@@ -446,11 +446,11 @@ export const BURN_TREND_DATA = {
 };
 
 export const BURN_HISTORY = [
-  { id: 'BRN-881', date: '2026-11-27 13:12', source: '15% Deposit Buyback', amountAETHX: 12500, usdtSpent: 3125, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN881' },
-  { id: 'BRN-880', date: '2026-11-27 11:47', source: '3% DEX Sell Tax', amountAETHX: 8750, usdtSpent: 2187.5, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN880' },
-  { id: 'BRN-879', date: '2026-11-27 09:23', source: '15% Deposit Buyback', amountAETHX: 15200, usdtSpent: 3800, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN879' },
-  { id: 'BRN-878', date: '2026-11-26 21:18', source: '15% Deposit Buyback', amountAETHX: 10000, usdtSpent: 2500, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN878' },
-  { id: 'BRN-877', date: '2026-11-26 18:40', source: '3% DEX Sell Tax', amountAETHX: 7500, usdtSpent: 1875, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN877' },
+  { id: 'BRN-881', date: '2026-11-27 13:12', source: '10% Deposit Auto-Burn', amountAETHX: 12500, usdtSpent: 3125, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN881' },
+  { id: 'BRN-880', date: '2026-11-27 11:47', source: '4% Sell-Tax Burn', amountAETHX: 8750, usdtSpent: null, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN880' },
+  { id: 'BRN-879', date: '2026-11-27 09:23', source: '10% Deposit Auto-Burn', amountAETHX: 15200, usdtSpent: 3800, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN879' },
+  { id: 'BRN-878', date: '2026-11-26 21:18', source: '10% Deposit Auto-Burn', amountAETHX: 10000, usdtSpent: 2500, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN878' },
+  { id: 'BRN-877', date: '2026-11-26 18:40', source: '4% Sell-Tax Burn', amountAETHX: 7500, usdtSpent: null, burnAddress: '0x000...dEaD', txLabel: 'Demo Preview #BRN877' },
 ];
 
 export const EPOCH_HALVING_SCHEDULE = [

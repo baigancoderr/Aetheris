@@ -12,10 +12,10 @@ import { TrendingUp } from 'lucide-react';
 import GlassCard from '../common/GlassCard';
 import { PRICE_HISTORY_BY_RANGE, PROTOCOL_METRICS } from '../../data/mockData';
 
-const RANGES = ['1D', '7D', '30D', '1M', '3M', '1Y'];
+const RANGES = ['7D', '1M', '3M'];
 
 export default function PriceChart() {
-  const [range, setRange] = useState('1D');
+  const [range, setRange] = useState('7D');
   const data = PRICE_HISTORY_BY_RANGE[range] || PRICE_HISTORY_BY_RANGE['1D'];
 
   return (

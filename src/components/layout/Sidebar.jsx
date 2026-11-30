@@ -1,9 +1,9 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { ArrowRight, PanelLeftClose, PanelLeftOpen, Layers } from 'lucide-react';
+import { ArrowRight, Layers } from 'lucide-react';
 import { NAVIGATION_ITEMS } from '../../data/navigation';
 import BrandLogo from '../common/BrandLogo';
 
-export default function Sidebar({ collapsed = false, onToggleCollapse, onNavigate }) {
+export default function Sidebar({ collapsed = false, onNavigate }) {
   const navigate = useNavigate();
 
   return (
@@ -24,36 +24,12 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onNavigat
           aria-label="Go to AETHERIS DEFI Dashboard"
         >
           {collapsed ? (
-            <BrandLogo className="h-9 w-9 object-contain" />
+            <BrandLogo variant="icon" className="h-9 w-9 object-contain" />
           ) : (
             <BrandLogo className="h-12 w-auto max-w-[196px] mx-auto" />
           )}
         </button>
-
-        {onToggleCollapse && !collapsed && (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            aria-label="Collapse sidebar"
-            className="hidden md:flex lg:hidden p-1.5 rounded-lg text-[#A5A5A5] hover:text-[#FFE08A] hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-          >
-            <PanelLeftClose className="w-4 h-4" />
-          </button>
-        )}
       </div>
-
-      {onToggleCollapse && collapsed && (
-        <div className="hidden md:flex lg:hidden justify-center py-2 border-b border-white/5">
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            aria-label="Expand sidebar"
-            className="p-1.5 rounded-lg text-[#F5B51B] hover:bg-white/5 cursor-pointer"
-          >
-            <PanelLeftOpen className="w-4 h-4" />
-          </button>
-        </div>
-      )}
 
       {/* Navigation Links */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Main navigation">
@@ -113,13 +89,13 @@ export default function Sidebar({ collapsed = false, onToggleCollapse, onNavigat
             </button>
           </div>
 
-          <div className="flex items-center justify-center gap-2 py-1 text-xs text-[#A5A5A5]">
+          {/* <div className="flex items-center justify-center gap-2 py-1 text-xs text-[#A5A5A5]">
             <Layers className="w-4 h-4 text-[#F5B51B] shrink-0" />
             <div className="leading-tight">
               <span className="block text-[10px] text-[#737373]">Powered by</span>
               <span className="font-semibold text-[#F5B51B]">BNB Smart Chain</span>
             </div>
-          </div>
+          </div> */}
         </div>
       )}
     </div>

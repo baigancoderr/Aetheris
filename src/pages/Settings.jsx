@@ -287,7 +287,6 @@ export default function Settings() {
             {[
               { key: 'email', label: 'Email Notifications', desc: 'Receive important account and protocol updates' },
               { key: 'push', label: 'Push Notifications', desc: 'Real-time browser alerts for cooling withdrawals' },
-              { key: 'rewards', label: 'Rewards Alerts', desc: 'Daily staking accruals, holding bonuses, and halvings' },
               { key: 'rankUpdates', label: 'Rank Updates', desc: 'Alerts when team volume unlocks a new rank tier' },
             ].map((item) => {
               const checked = user.preferences.notifications[item.key];

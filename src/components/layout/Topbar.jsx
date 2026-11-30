@@ -11,6 +11,9 @@ import {
   LogOut,
   CheckCheck,
   Hexagon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ArrowDownToLine,
 } from 'lucide-react';
 import useWallet from '../../hooks/useWallet';
 import { useAuth } from '../../context/AuthContext';
@@ -23,7 +26,11 @@ const NETWORKS = [
   { name: 'BSC Testnet', tag: 'Staging Preview' },
 ];
 
-export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false }) {
+export default function Topbar({
+  onOpenMobileMenu,
+  onToggleSidebar,
+  sidebarCollapsed = false,
+}) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const {
@@ -57,10 +64,10 @@ export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false }) {
     <header
       ref={dropdownRef}
       className={`fixed top-0 right-0 left-0 z-30 h-[75px] bg-[#060606]/95 backdrop-blur-md border-b border-[#F5B51B]/25 px-4 sm:px-6 flex items-center justify-between gap-3 transition-[left] duration-200 ${
-        sidebarCollapsed ? 'md:left-[76px] lg:left-[240px]' : 'md:left-[240px]'
+        sidebarCollapsed ? 'md:left-[76px]' : 'md:left-[240px]'
       }`}
     >
-      {/* Left: Mobile Menu + Network Selector */}
+      {/* Left: Sidebar Toggle + Network Selector */}
       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <button
           type="button"
@@ -71,8 +78,22 @@ export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false }) {
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Network Selector */}
-        <div className="relative">
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="hidden md:flex p-2 rounded-xl border border-[#F5B51B]/35 text-[#F5B51B] hover:bg-[#F5B51B]/10 transition-colors cursor-pointer shrink-0"
+        >
+          {sidebarCollapsed ? (
+            <PanelLeftOpen className="w-5 h-5" />
+          ) : (
+            <PanelLeftClose className="w-5 h-5" />
+          )}
+        </button>
+
+        {/* Network Selector — hidden on mobile */}
+        <div className="relative hidden sm:block">
           <button
             type="button"
             onClick={() => {
@@ -128,7 +149,7 @@ export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false }) {
         <span className="text-[11px] text-[#A5A5A5] hidden xl:inline">· Demo Feed</span>
       </div>
 
-      {/* Right: Notifications, Wallet, User Profile */}
+      {/* Right: Notifications, User Profile */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Notification Dropdown */}
         <div className="relative">
@@ -183,22 +204,6 @@ export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false }) {
           )}
         </div>
 
-        {/* Wallet Button */}
-        <button
-          type="button"
-          onClick={() => setWalletModalOpen(true)}
-          className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
-            isConnected
-              ? 'bg-[#101010] border border-[#F5B51B]/45 text-[#FFE08A] hover:border-[#F5B51B]'
-              : 'bg-gold-gradient text-[#0A0804] shadow-[0_4px_16px_-4px_rgba(245,181,27,0.7)]'
-          }`}
-        >
-          <Wallet className="w-4 h-4 shrink-0" />
-          <span className="font-mono tabular-nums">
-            {isConnected ? shortenAddress(walletAddress, 6, 4) : 'Connect Wallet'}
-          </span>
-        </button>
-
         {/* User Profile Dropdown */}
         <div className="relative">
           <button
@@ -230,6 +235,25 @@ export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false }) {
                 <p className="text-xs font-semibold text-white truncate">{user.name}</p>
                 <p className="text-[11px] text-[#F5B51B] mt-0.5">{user.rank} · Demo Account</p>
               </div>
+              <div className="py-1 border-b border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    setWalletModalOpen(true);
+                  }}
+                  className={`w-full flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                    isConnected
+                      ? 'bg-[#101010] border border-[#F5B51B]/45 text-[#FFE08A] hover:border-[#F5B51B]'
+                      : 'bg-gold-gradient text-[#0A0804] shadow-[0_4px_16px_-4px_rgba(245,181,27,0.7)]'
+                  }`}
+                >
+                  <Wallet className="w-4 h-4 shrink-0" />
+                  <span className="font-mono tabular-nums">
+                    {isConnected ? shortenAddress(walletAddress, 6, 4) : 'Connect Wallet'}
+                  </span>
+                </button>
+              </div>
               <div className="py-1 space-y-0.5">
                 <button
                   type="button"
@@ -240,7 +264,18 @@ export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false }) {
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[#D4D4D8] hover:text-white hover:bg-white/5 cursor-pointer"
                 >
                   <Gift className="w-4 h-4 text-[#F5B51B]" />
-                  Rewards & Withdrawals
+                  Rewards
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate('/withdrawals');
+                    setProfileOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[#D4D4D8] hover:text-white hover:bg-white/5 cursor-pointer"
+                >
+                  <ArrowDownToLine className="w-4 h-4 text-[#F5B51B]" />
+                  Withdrawals
                 </button>
                 <button
                   type="button"

@@ -9,6 +9,9 @@ import Referral from '../pages/Referral';
 import Liquidity from '../pages/Liquidity';
 import BuybackBurn from '../pages/BuybackBurn';
 import Rewards from '../pages/Rewards';
+import Withdrawals from '../pages/Withdrawals';
+import LeadershipRanks from '../pages/LeadershipRanks';
+import FoundingPioneers from '../pages/FoundingPioneers';
 import Leaderboard from '../pages/Leaderboard';
 import Security from '../pages/Security';
 import Settings from '../pages/Settings';
@@ -34,6 +37,9 @@ export default function AppRoutes() {
         <Route path="/liquidity" element={<Liquidity />} />
         <Route path="/buyback-burn" element={<BuybackBurn />} />
         <Route path="/rewards" element={<Rewards />} />
+        <Route path="/withdrawals" element={<Withdrawals />} />
+        <Route path="/leadership-ranks" element={<LeadershipRanks />} />
+        <Route path="/founding-pioneers" element={<FoundingPioneers />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/security" element={<Security />} />
         <Route path="/settings" element={<Settings />} />

@@ -34,6 +34,32 @@ export default function BuybackBurn() {
     (PROTOCOL_METRICS.totalBurnedDemo / PROTOCOL_METRICS.totalFixedSupply) *
     100
   ).toFixed(2);
+  const sellTaxItems = [
+    {
+      label: 'Instant burn',
+      amount: PROTOCOL_METRICS.sellTaxBreakdown.burn,
+      detail: 'Sent permanently to the burn address',
+      color: 'text-[#FF8A3D]',
+    },
+    {
+      label: 'Auto-liquidity',
+      amount: PROTOCOL_METRICS.sellTaxBreakdown.liquidity,
+      detail: 'Added to PancakeSwap V3 liquidity',
+      color: 'text-[#F5B51B]',
+    },
+    {
+      label: 'Staking pool refill',
+      amount: PROTOCOL_METRICS.sellTaxBreakdown.staking,
+      detail: 'Recycles sold tokens back to stakers',
+      color: 'text-[#16C784]',
+    },
+    {
+      label: 'Creator revenue',
+      amount: PROTOCOL_METRICS.sellTaxBreakdown.creator,
+      detail: 'Converted to USDT',
+      color: 'text-[#60A5FA]',
+    },
+  ];
 
   const burnColumns = [
     { header: 'Date (UTC)', accessor: 'date' },
@@ -46,7 +72,11 @@ export default function BuybackBurn() {
       header: 'USDT Buyback',
       accessor: 'usdtSpent',
       align: 'right',
-      render: (row) => <span className="font-mono text-[#FFE08A]">{formatUSDT(row.usdtSpent)}</span>,
+      render: (row) => (
+        <span className="font-mono text-[#FFE08A]">
+          {row.usdtSpent == null ? '—' : formatUSDT(row.usdtSpent)}
+        </span>
+      ),
     },
     {
       header: 'Burned $AETHX',
@@ -89,7 +119,7 @@ export default function BuybackBurn() {
       <PageHero
         title="BUYBACK & BURN"
         icon={Flame}
-        subtitle="Reduce Supply · Increase Scarcity · Drive Value. Strict 21,000,000 fixed supply with zero mint function — 15% of every USDT staking deposit and 3% of eligible sells burn $AETHX permanently."
+        subtitle="Four mechanisms are designed to reduce circulating supply: deposit auto-burn, 9.9% sell tax, V3 fee-harvest buyback, and compound-to-burn. Demo preview only; on-chain mechanisms are not live."
       />
 
       {/* 4 Burn KPI Cards */}
@@ -104,7 +134,7 @@ export default function BuybackBurn() {
         <StatCard
           label="Total USDT Buybacks (Demo)"
           value={formatUSDT(PROTOCOL_METRICS.totalBuybackUSDT, 0)}
-          subValue="15% Automated Deposit Allocation"
+          subValue="Deposit + V3 fee mechanisms"
           delta="+12.5%"
           icon={RefreshCw}
         />
@@ -122,9 +152,9 @@ export default function BuybackBurn() {
         />
       </section>
 
-      {/* Burn Trend Chart + Deflationary Mechanism */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <GlassCard className="xl:col-span-7 space-y-4">
+      {/* Full-width burn trend followed by mechanism details */}
+      <section className="space-y-5">
+        <GlassCard className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-white">Buyback & Burn Activity Trend</h2>
@@ -150,7 +180,7 @@ export default function BuybackBurn() {
             </div>
           </div>
 
-          <div className="h-[260px] w-full">
+          <div className="h-[320px] w-full sm:h-[360px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
                 <defs>
@@ -208,54 +238,92 @@ export default function BuybackBurn() {
           </div>
         </GlassCard>
 
-        <GlassCard className="xl:col-span-5 space-y-4">
-          <h2 className="text-base font-semibold text-white">Deflationary Engine & 6% Sell Tax</h2>
+        <GlassCard className="space-y-4">
+          <div>
+            <h2 className="text-base font-semibold text-white">Hyper-Deflationary Burn System</h2>
+            <p className="mt-1 text-xs text-[#A5A5A5]">
+              Automated supply-reduction mechanisms · Demo specification
+            </p>
+          </div>
 
-          <div className="space-y-3 text-xs">
-            <div className="rounded-xl bg-[#090909] border border-[#F5B51B]/30 p-3.5 flex items-start justify-between gap-3">
-              <div>
-                <p className="font-semibold text-white">1. 15% of Every Eligible USDT Deposit</p>
-                <p className="mt-1 text-[#A5A5A5]">
-                  Router executes market buy for $AETHX on PancakeSwap V3 and routes 100% directly
-                  to <span className="font-mono text-[#FFE08A]">0x000...dEaD</span>.
-                </p>
+          <div className="grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
+            <article className="flex flex-col justify-between rounded-xl border border-[#F5B51B]/30 bg-[#090909] p-3.5 md:order-1 md:min-h-[132px]">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-semibold text-white">Deposit auto-burn</h3>
+                <span className="shrink-0 font-mono font-bold text-[#FFE08A]">10%</span>
               </div>
-              <span className="font-mono font-bold text-[#FFE08A] shrink-0">100% Burn</span>
-            </div>
+              <p className="mt-1.5 leading-relaxed text-[#A5A5A5]">
+                Every USDT deposit buys $AETHX and burns it instantly to{' '}
+                <span className="font-mono text-[#FFE08A]">0x000...dEaD</span>.
+              </p>
+            </article>
 
-            <div className="rounded-xl bg-[#090909] border border-white/10 p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <p className="font-semibold text-white flex items-center gap-1.5">
-                  <Percent className="w-3.5 h-3.5 text-[#F5B51B]" />
-                  2. Automated 6% Sell Tax Breakdown
-                </p>
-                <span className="font-mono font-bold text-[#F5B51B]">6.0% Total</span>
+            <article className="flex flex-col justify-between space-y-2.5 rounded-xl border border-white/10 bg-[#090909] p-3.5 md:order-3 md:min-h-[240px]">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="flex items-center gap-1.5 font-semibold text-white">
+                  <Percent className="h-3.5 w-3.5 text-[#F5B51B]" />
+                  Sell tax
+                </h3>
+                <span className="shrink-0 font-mono font-bold text-[#F5B51B]">
+                  {PROTOCOL_METRICS.sellTaxTotal.toFixed(1)}% total
+                </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-1 text-center tabular-nums">
-                <div className="rounded-lg bg-white/[0.04] p-2.5">
-                  <p className="text-base font-bold font-mono text-[#FF8A3D]">3.0%</p>
-                  <p className="text-[11px] text-[#A5A5A5]">Token Burn</p>
-                </div>
-                <div className="rounded-lg bg-white/[0.04] p-2.5">
-                  <p className="text-base font-bold font-mono text-[#F5B51B]">2.0%</p>
-                  <p className="text-[11px] text-[#A5A5A5]">LP Reinforce</p>
-                </div>
-                <div className="rounded-lg bg-white/[0.04] p-2.5">
-                  <p className="text-base font-bold font-mono text-[#16C784]">1.0%</p>
-                  <p className="text-[11px] text-[#A5A5A5]">Reserve Fund</p>
-                </div>
+              <div className="grid grid-cols-2 gap-2">
+                {sellTaxItems.map((item) => (
+                  <div key={item.label} className="rounded-lg bg-white/[0.04] p-2.5">
+                    <p className={`font-mono text-sm font-bold ${item.color}`}>
+                      {item.amount.toFixed(1)}%
+                    </p>
+                    <p className="mt-0.5 font-medium text-white">{item.label}</p>
+                    <p className="mt-0.5 text-[10px] leading-relaxed text-[#A5A5A5]">
+                      {item.detail}
+                    </p>
+                  </div>
+                ))}
               </div>
-            </div>
+            </article>
 
-            <div className="rounded-xl bg-[#090909] border border-white/10 p-3.5 flex items-start gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-[#16C784] shrink-0 mt-0.5" />
-              <div className="space-y-0.5">
-                <p className="font-semibold text-white">Fixed Supply: 21,000,000 $AETHX · Zero Mint</p>
-                <p className="text-[#A5A5A5]">
-                  No mint function exists in the token bytecode specification. Every burned token
-                  permanently raises the USDT-to-token backing ratio.
-                </p>
+            <article className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#090909] p-3.5 md:order-4 md:min-h-[240px]">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-semibold text-white">V3 fee-harvest buyback</h3>
+                <span className="shrink-0 font-mono font-bold text-[#FFE08A]">100% of fees</span>
               </div>
+              <p className="mt-1.5 text-[#A5A5A5]">
+                Protocol-owned PancakeSwap V3 trading fees are split automatically:
+              </p>
+              <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-lg bg-white/[0.04] p-2">
+                  <p className="font-mono font-bold text-[#FF8A3D]">20%</p>
+                  <p className="mt-0.5 text-[10px] text-[#A5A5A5]">Buyback & burn</p>
+                </div>
+                <div className="rounded-lg bg-white/[0.04] p-2">
+                  <p className="font-mono font-bold text-[#F5B51B]">60%</p>
+                  <p className="mt-0.5 text-[10px] text-[#A5A5A5]">Creator USDT</p>
+                </div>
+                <div className="rounded-lg bg-white/[0.04] p-2">
+                  <p className="font-mono font-bold text-[#16C784]">20%</p>
+                  <p className="mt-0.5 text-[10px] text-[#A5A5A5]">R5 quarterly pool</p>
+                </div>
+              </div>
+            </article>
+
+            <article className="flex flex-col justify-between rounded-xl border border-[#16C784]/25 bg-[#090909] p-3.5 md:order-2 md:min-h-[132px]">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-semibold text-white">Compound-to-burn</h3>
+                <span className="shrink-0 font-mono font-bold text-[#16C784]">+5% APY</span>
+              </div>
+              <p className="mt-1.5 leading-relaxed text-[#A5A5A5]">
+                Auto-compounding burns 1% of the compounded amount while granting the user a +5%
+                APY boost.
+              </p>
+            </article>
+
+            <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[11px] leading-relaxed text-[#A5A5A5] md:col-span-2">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#16C784]" />
+              <p>
+                Fixed supply: {formatToken(PROTOCOL_METRICS.totalFixedSupply, 0, '')} $AETHX · zero mint.
+                These mechanisms are specifications; contracts are not deployed.
+              </p>
             </div>
           </div>
         </GlassCard>

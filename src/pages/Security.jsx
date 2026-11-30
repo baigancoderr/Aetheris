@@ -78,12 +78,16 @@ export default function Security() {
     {
       header: 'Security Module',
       accessor: 'module',
-      render: (r) => <span className="font-semibold text-white">{r.module}</span>,
+      className: 'min-w-[150px]',
+      render: (r) => (
+        <span className="font-semibold text-white whitespace-normal block">{r.module}</span>
+      ),
     },
     {
       header: 'Details',
       accessor: 'detail',
-      render: (r) => <span className="text-xs text-[#A5A5A5] whitespace-normal">{r.detail}</span>,
+      className: 'min-w-[280px] sm:min-w-[340px]',
+      render: (r) => <span className="text-xs text-[#A5A5A5] whitespace-normal block">{r.detail}</span>,
     },
     {
       header: 'Status',

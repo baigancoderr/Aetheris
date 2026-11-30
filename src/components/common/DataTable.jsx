@@ -70,7 +70,7 @@ export default function DataTable({
                     key={col.key || col.accessor}
                     className={`py-3 px-3 whitespace-nowrap ${
                       col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
-                    }`}
+                    } ${col.className || ''}`}
                   >
                     {col.header}
                   </th>
@@ -98,7 +98,7 @@ export default function DataTable({
                             : col.align === 'center'
                             ? 'text-center'
                             : 'text-left'
-                        }`}
+                        } ${col.className || ''}`}
                       >
                         {col.render ? col.render(row, idx) : row[col.accessor]}
                       </td>

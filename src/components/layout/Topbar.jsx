@@ -146,7 +146,7 @@ export default function Topbar({
         <span className="font-mono font-semibold text-[#16C784] tabular-nums">
           +{PROTOCOL_METRICS.priceChange24h}%
         </span>
-        <span className="text-[11px] text-[#A5A5A5] hidden xl:inline">· Demo Feed</span>
+        {/* <span className="text-[11px] text-[#A5A5A5] hidden xl:inline">· Demo Feed</span> */}
       </div>
 
       {/* Right: Notifications, User Profile */}

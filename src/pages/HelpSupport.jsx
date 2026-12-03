@@ -44,13 +44,7 @@ const SUPPORT_GUIDES = [
     content:
       'Earn 7.50% (L1), 5.50% (L2), 3.50% (L3), 1.50% (L4), and 0.50% (L5) strictly on eligible downline daily staking rewards. Leadership ranks R1 Bronze through R5 Diamond Sovereign follow a 50:50 balanced volume rule (Strong Leg max 50%, Other Legs combined min 50%).',
   },
-  {
-    id: 'guide-withdrawal',
-    title: 'Withdrawals, 24h Cooling & Turbo Wallet',
-    category: 'Withdrawals',
-    content:
-      'Withdrawals below $500 USDT (24h cumulative) process immediately, while withdrawals of $500+ enter a 24-hour cooling window with a cancel option. Referral (2% fee) and Rank (5% fee) claims split 70% into your direct withdrawable balance and 30% into your downline-only Activation Wallet.',
-  },
+ 
   {
     id: 'guide-wallet',
     title: 'Connecting a BNB Smart Chain Wallet',

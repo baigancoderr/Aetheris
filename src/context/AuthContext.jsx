@@ -1,17 +1,17 @@
 import { createContext, useContext, useState } from 'react';
+import { useWalletContext } from './WalletContext';
 
 const AuthContext = createContext(null);
 
 const DEFAULT_USER = {
   id: 'usr-aethx-01',
   name: 'User',
-  email: 'user@aetherisdefi.demo',
+  email: 'user@aetherisdefi.io',
   rank: 'R3 - Gold',
   rankCode: 'R3',
   leaderboardPosition: 42,
   joinedAt: 'Nov 18, 2025 • 13:07',
   twoFactorEnabled: false,
-  isAuthenticated: true,
   preferences: {
     language: 'English',
     theme: 'Dark',
@@ -29,6 +29,7 @@ const DEFAULT_USER = {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(DEFAULT_USER);
+  const { isConnected, disconnectWallet } = useWalletContext();
 
   const updateProfile = (updates) => {
     setUser((prev) => ({ ...prev, ...updates }));
@@ -58,24 +59,19 @@ export function AuthProvider({ children }) {
     setUser((prev) => ({ ...prev, twoFactorEnabled: !prev.twoFactorEnabled }));
   };
 
-  const loginDemo = () => {
-    setUser((prev) => ({ ...prev, isAuthenticated: true }));
-  };
-
-  const logout = () => {
-    setUser((prev) => ({ ...prev, isAuthenticated: false }));
+  const logout = async () => {
+    await disconnectWallet();
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated: user.isAuthenticated,
+        isAuthenticated: isConnected,
         updateProfile,
         updatePreferences,
         toggleNotificationPref,
         toggleTwoFactor,
-        loginDemo,
         logout,
       }}
     >

@@ -1,7 +1,8 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import ProtectedRoute from './ProtectedRoute';
 
+import LandingPage from '../pages/LandingPage';
 import Dashboard from '../pages/Dashboard';
 import Staking from '../pages/Staking';
 import MyTeam from '../pages/MyTeam';
@@ -21,7 +22,7 @@ import NotFound from '../pages/NotFound';
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/" element={<LandingPage />} />
 
       <Route
         element={

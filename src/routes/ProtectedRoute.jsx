@@ -1,11 +1,15 @@
-import { Shield, Wallet } from 'lucide-react';
+import { ArrowLeft, Shield, Wallet } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import useWallet from '../hooks/useWallet';
 import BrandLogo from '../components/common/BrandLogo';
 import GoldButton from '../components/common/GoldButton';
 import GlassCard from '../components/common/GlassCard';
 
 export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, loginDemo } = useAuth();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
+  const { openConnectModal, isConnecting } = useWallet();
 
   if (!isAuthenticated) {
     return (
@@ -14,21 +18,37 @@ export default function ProtectedRoute({ children }) {
           <BrandLogo className="h-14 w-auto mx-auto" />
           <div className="space-y-1.5">
             <h1 className="font-display text-2xl font-bold text-gold-gradient">
-              Session Locked
+              Connect Your Wallet
             </h1>
             <p className="text-sm text-[#A5A5A5] leading-relaxed">
-              Re-authenticate to access your AETHERIS DEFI ($AETHX) staking vaults, referral
-              network, and leadership rewards dashboard.
+              Connect your Web3 wallet or sign in via Reown to access your AETHERIS DEFI ($AETHX)
+              staking vaults, referral network, and leadership rewards dashboard.
             </p>
           </div>
           <div className="rounded-xl bg-[#0A0A0A] border border-white/10 p-3.5 text-xs text-[#A5A5A5] flex items-center gap-2.5 text-left">
             <Shield className="w-4 h-4 text-[#F5B51B] shrink-0" />
-            <span>Demo preview session — no real wallet signature or private keys required.</span>
+            <span>Secured by Reown AppKit on BNB Smart Chain (BEP-20).</span>
           </div>
-          <GoldButton fullWidth size="lg" onClick={loginDemo}>
-            <Wallet className="w-4 h-4" />
-            Enter AETHERIS Dashboard (Demo)
-          </GoldButton>
+          <div className="space-y-2.5">
+            <GoldButton
+              fullWidth
+              size="lg"
+              disabled={isConnecting}
+              onClick={openConnectModal}
+            >
+              <Wallet className="w-4 h-4" />
+              {isConnecting ? 'Connecting...' : 'Connect Wallet / Login'}
+            </GoldButton>
+            <GoldButton
+              fullWidth
+              size="md"
+              variant="outline"
+              onClick={() => navigate('/')}
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Website
+            </GoldButton>
+          </div>
         </GlassCard>
       </div>
     );

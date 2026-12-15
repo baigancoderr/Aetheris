@@ -18,10 +18,15 @@ export default function NotFound() {
             The route you requested does not exist in the AETHERIS DEFI dashboard.
           </p>
         </div>
-        <GoldButton fullWidth onClick={() => navigate('/dashboard')}>
-          <ArrowLeft className="w-4 h-4" />
-          Return to Dashboard
-        </GoldButton>
+        <div className="space-y-2.5">
+          <GoldButton fullWidth onClick={() => navigate('/')}>
+            <ArrowLeft className="w-4 h-4" />
+            Return to Website
+          </GoldButton>
+          <GoldButton fullWidth variant="outline" onClick={() => navigate('/dashboard')}>
+            Go to Dashboard
+          </GoldButton>
+        </div>
       </GlassCard>
     </div>
   );

@@ -303,14 +303,15 @@ export default function Topbar({
               <div className="pt-1 border-t border-white/10">
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     setProfileOpen(false);
-                    logout();
+                    await logout();
+                    navigate('/');
                   }}
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-[#FF8080] hover:bg-[#FF4D4D]/10 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
-                  Sign Out (Lock Session)
+                  Disconnect & Exit
                 </button>
               </div>
             </div>
